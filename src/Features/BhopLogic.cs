@@ -27,7 +27,16 @@ namespace Bhop.Features
         private const int FORCE_JUMP_INACTIVE = 256;
         private const int MAIN_LOOP_SLEEP = 1;
 
+        private const int VK_Y = 0x59;
+        private const int VK_U = 0x55;
+        private const int VK_TILDE = 0xC0; // VK_OEM_3, US layout
+        private const int VK_RETURN = 0x0D;
+        private const int VK_ESCAPE = 0x1B;
+
         private bool wasJumping = false;
+        private bool chatOpen = false;
+        private bool consoleOpen = false;
+        private bool prevY, prevU, prevTilde, prevReturn, prevEscape;
         private readonly Memory cs2;
 
         public BhopLogic(Memory memory)
@@ -51,7 +60,10 @@ namespace Bhop.Features
                 {
                     try
                     {
-                        if (!IsCS2Active())
+                        bool focused = IsCS2Active();
+                        UpdateTypingState(focused);
+
+                        if (!focused)
                         {
                             if (wasJumping)
                             {
@@ -62,7 +74,7 @@ namespace Bhop.Features
                             continue;
                         }
 
-                        bool keyPressed = (GetAsyncKeyState(VK_SPACE) & 0x8000) != 0;
+                        bool keyPressed = (GetAsyncKeyState(VK_SPACE) & 0x8000) != 0 && !chatOpen && !consoleOpen;
 
                         if (keyPressed)
                         {
@@ -116,6 +128,43 @@ namespace Bhop.Features
             {
                 timeEndPeriod(1);
             }
+        }
+
+        // Poll every loop so edges stay fresh while unfocused, but only act on them while CS2 is focused.
+        private void UpdateTypingState(bool focused)
+        {
+            bool y = Pressed(VK_Y, ref prevY);
+            bool u = Pressed(VK_U, ref prevU);
+            bool tilde = Pressed(VK_TILDE, ref prevTilde);
+            bool enter = Pressed(VK_RETURN, ref prevReturn);
+            bool esc = Pressed(VK_ESCAPE, ref prevEscape);
+
+            if (!focused) return;
+
+            if (chatOpen)
+            {
+                if (enter || esc) chatOpen = false;
+            }
+            else if (consoleOpen)
+            {
+                if (tilde || esc) consoleOpen = false;
+            }
+            else if (y || u)
+            {
+                chatOpen = true;
+            }
+            else if (tilde)
+            {
+                consoleOpen = true;
+            }
+        }
+
+        private static bool Pressed(int vk, ref bool prev)
+        {
+            bool down = (GetAsyncKeyState(vk) & 0x8000) != 0;
+            bool edge = down && !prev;
+            prev = down;
+            return edge;
         }
 
         private bool IsCS2Active()
