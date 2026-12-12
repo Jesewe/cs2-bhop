@@ -80,6 +80,8 @@ Download the compiled executable from [Releases](https://github.com/Jesewe/cs2-b
   Verify `cs2.exe` is running. Press **R** in the console to retry scanning.
 * **Loss of Speed While Hopping**:
   Ensure your system permits multimedia timer resolution changes via `winmm.dll`.
+* **Bhop Stops After Using an Overlay**:
+  Bhop pauses while chat or the console is open, but typing in the Steam overlay or other overlays can leave it paused. Press **ESC** once after returning to the game.
 
 ---
 
